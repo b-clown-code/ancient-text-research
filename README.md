@@ -1,6 +1,18 @@
 # Ancient Text Research
 
-An ongoing engineering research prototype for cataloging heterogeneous ancient-text sources, retrieving passages with lexical, dense, and graph signals, and training a decoder-only language model across ancient languages. This repository demonstrates software and ML systems engineering. It does not release a corpus, dataset, tokenizer, or model.
+An ongoing engineering research prototype for cataloging heterogeneous ancient-text sources, retrieving passages with lexical, dense, and graph signals, training decoder-only language models, and evaluating translation across ancient and historical languages. This repository demonstrates software and ML systems engineering. It does not release a corpus, dataset, tokenizer, or model.
+
+## Translation studies
+
+How much does a translator learn from a larger collection of classical texts?
+Across two MiniCPM5 runs, Latin-to-English scores rose from **34.04 to 37.74
+chrF2** and English-to-Latin scores rose from **25.03 to 29.54**.
+The later model still repeated itself on 60 of 200 English-to-Latin prompts.
+
+The [translation report](TRANSLATION.md) follows the experiments from multilingual
+fine-tuning to specialists for Akkadian, Latin, Ancient Greek, Egyptian, Old English
+and Old Norse. It separates held-out tests from development results and documents
+where training or decoding changes hurt performance.
 
 ## Engineering work completed
 
@@ -50,7 +62,7 @@ The retrieval example runs lexical search and citation formatting. The training 
 
 This is an ongoing research prototype. Results depend on specific source selection, evaluation samples, hardware, and software versions. The retrieval graph encodes structural membership rather than validated semantic relations. Retrieval benchmark queries and labels, source texts, data exports, checkpoints, fitted tokenizers, embeddings, and databases are intentionally absent. The repository therefore cannot recreate full reported experiments without separately authorized inputs and artifacts.
 
-The next step is a bounded larger training pilot led provisionally by progressive growth with a matched fixed-depth control. Broader seeds, language-specific regression analysis, independent replication, and stronger retrieval evaluation remain open work.
+The original pretraining pilot proposed a larger comparison of progressive growth and fixed depth. Broader seeds, language-specific regression analysis, independent replication, and stronger retrieval evaluation remain open work.
 
 ## Licensing and artifacts
 

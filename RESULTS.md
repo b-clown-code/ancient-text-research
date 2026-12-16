@@ -5,6 +5,14 @@ status register qualify their evidence. This repository excludes source text,
 benchmark queries and labels, fitted tokenizers, databases, embeddings, and
 checkpoints; the full experiments cannot be rerun from this tree alone.
 
+## Translation studies
+
+See [Translation across ancient and historical languages](TRANSLATION.md) for
+the later multilingual and specialist experiments. The report includes per-direction
+test scores, development checkpoints, sample sizes, and failure analyses.
+The translation models and their private evaluation sets are separate from
+the retrieval and pretraining pilots below.
+
 ## Retrieval pilot
 
 The reported evaluation used a 35,000-passage pilot index and 150 queries: 120

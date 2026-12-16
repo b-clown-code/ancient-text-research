@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img" aria-labelledby="title desc">
+  <title id="title">Repetition flags by decoding method</title>
+  <desc id="desc">For English to Old Norse translation using the same epoch 8 checkpoint, greedy decoding flagged 165 of 534 test prompts for repetition; MBR-16 flagged 1 of 534. Bars use a common scale from zero to 534 prompts.</desc>
+  <rect width="640" height="330" rx="12" fill="#f8f7f3"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#25313a">
+    <text x="32" y="40" font-size="21" font-weight="700">Repetition flags</text>
+    <text x="32" y="65" font-size="14" fill="#5c686c">English → Old Norse · epoch 8 · 534 test prompts</text>
+    <text x="32" y="114" font-size="15" font-weight="600">Greedy</text>
+    <text x="608" y="114" font-size="15" font-weight="700" text-anchor="end">165 / 534</text>
+    <rect x="32" y="128" width="576" height="24" rx="4" fill="#e2e6e3"/>
+    <rect x="32" y="128" width="177.98" height="24" rx="4" fill="#a45843"/>
+    <text x="32" y="198" font-size="15" font-weight="600">MBR-16</text>
+    <text x="608" y="198" font-size="15" font-weight="700" text-anchor="end">1 / 534</text>
+    <rect x="32" y="212" width="576" height="24" rx="4" fill="#e2e6e3"/>
+    <rect x="32" y="212" width="1.079" height="24" fill="#28776f"/>
+    <path d="M32 252v6 M608 252v6" stroke="#83908d" stroke-width="1"/>
+    <text x="32" y="278" font-size="13" fill="#5c686c">0</text>
+    <text x="608" y="278" font-size="13" text-anchor="end" fill="#5c686c">534 prompts</text>
+    <text x="32" y="310" font-size="13" fill="#5c686c">Bars show the number of prompts flagged for repetition.</text>
+  </g>
+</svg>

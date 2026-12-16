@@ -15,11 +15,16 @@ binary package you redistribute.
 | Hugging Face Transformers | Optional local encoder/reranker model loading | Apache License 2.0. [License](https://github.com/huggingface/transformers/blob/main/LICENSE). |
 | Sentence Transformers | Optional sentence-embedding model loading | Apache License 2.0. [Package metadata](https://github.com/huggingface/sentence-transformers/blob/main/pyproject.toml). |
 | SQLite | SQLite database engine and FTS5 used through Python's `sqlite3` interface | SQLite states that its deliverable code is public domain. No SQLite implementation source is copied here. [SQLite copyright](https://www.sqlite.org/copyright.html). |
-| GitHub Actions `checkout` and `setup-python` | CI workflow actions, referenced by version tag | MIT License. These actions are hosted dependencies, not vendored source. [checkout license](https://github.com/actions/checkout/blob/main/LICENSE), [setup-python license](https://github.com/actions/setup-python/blob/main/LICENSE). |
 
 Python's standard-library modules are used but not copied into this repository.
 
 ## Research attribution
+
+The translation studies used [K2-Horizon-0.9B](https://huggingface.co/IFM/K2-Horizon-0.9B)
+and [MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B) as specialist
+backbones. The evaluations used [SacreBLEU](https://github.com/mjpost/sacrebleu)
+for chrF scoring. See [sources and limits](TRANSLATION.md#sources-and-limits)
+for the historical text collections. No model or text collection is bundled.
 
 The progressive-depth experiments are conceptually related to progressive
 layer stacking described by Karanpartap Singh, Neil Band, and Ehsan Adeli,
@@ -37,7 +42,7 @@ trainer supports AdamW.
 
 ## Artifact rights
 
-These notices cover code dependencies only. They do not grant rights to any
+These notices do not grant rights to any
 corpus, source text, dataset, fitted tokenizer, model weights, embeddings,
 benchmark material, or other third-party artifact. None of those artifacts is
 included. Any future model or dataset release, including a Hugging Face

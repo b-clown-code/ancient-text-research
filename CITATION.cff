@@ -1,6 +1,12 @@
 cff-version: 1.2.0
 title: "Ancient Text Research"
-message: "If you use this software, please cite it as a research prototype."
+message: "Please cite this repository when using its software or reported experiments."
 type: software
 authors:
   - name: "b-clown-code"
+repository-code: "https://github.com/b-clown-code/ancient-text-research"
+abstract: "Small-model translation studies across six ancient and historical languages, with code for passage retrieval and language-model training."
+keywords:
+  - machine translation
+  - historical languages
+  - information retrieval

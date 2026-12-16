@@ -14,7 +14,7 @@ environment:
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install numpy torch tokenizers
+python -m pip install numpy torch tokenizers==0.23.2
 ```
 
 The included catalog fixtures exercise the standalone classification and
@@ -103,12 +103,20 @@ steps of a tiny model on synthetic tokens and prints the first and last loss.
 `tests/test_train_v2.py` checks the FP32 state, the BF16 autocast forward,
 bitwise determinism, and checkpoint resume on CPU.
 
-## Continuous integration
+## Local checks
 
-The `CPU fixtures` workflow runs catalog parser/classification fixtures and
-synthetic retrieval, tokenizer, and small-model checks on CPU. It does not run
-corpus-scale jobs, download pretrained weights, or run GPU benchmarks; hardware
-benchmark results remain documented in [RESULTS.md](RESULTS.md).
+Run from the repository root in the environment above. The tokenizer version
+is pinned because the examples import the BPE trainer from `tokenizers.trainers`.
+
+```bash
+export HIP_VISIBLE_DEVICES="" CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=4
+python -m unittest discover -s tools -p 'test_catalog_corpus.py' -v
+python -m unittest discover -s tests -v
+```
+
+These checks use CPU fixtures for cataloging, retrieval, tokenization,
+training and checkpoint recovery. They do not reproduce the translation
+benchmarks or require a pretrained model.
 
 Dense vector caching is optional and caller-owned. Reads inside an active
 transaction bypass and clear the cache so rolled-back vectors cannot persist.

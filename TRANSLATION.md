@@ -2,20 +2,20 @@
 
 **Research snapshot · 16 December 2026** · [Project overview](README.md) · [Earlier experiments](RESULTS.md)
 
-Three questions guided these experiments. How much does the choice of parallel
-texts matter? When does a small specialist compete with a larger multilingual
-model? How much can decoding improve a trained model without changing its weights?
+A translator can earn a better score simply because someone excluded its
+worst outputs. In my English-to-Latin test, removing 60 repetitive answers
+raised the score from 29.54 to 37.86 without changing a single translation.
+I keep those answers in the headline scores and track repetition separately.
 
-The clearest decoding result came from **Akkadian**. On the same 366 passages,
-choosing a translation by agreement among 16 samples raised the English score
-from 53.83 to 56.27. The clearest warning came from **Latin**. A model trained
-on biblical pairs lost ground in both directions on a small classical panel.
+I used two approaches to improve the translations themselves. One changed the
+texts the model learned from. The other kept the model fixed and changed how
+it chose among possible answers.
 
 [Latin and Greek](#latin-and-ancient-greek) · [Akkadian](#akkadian) ·
 [Egyptian](#egyptian-and-german) · [Germanic](#old-english-and-old-norse) ·
 [Earlier models](#earlier-multilingual-models) · [Sources](#sources-and-limits)
 
-## Reading the results
+## How I evaluated the models
 
 - **chrF2** measures character n-gram overlap with a reference translation,
   weighting recall more heavily than precision. Higher is better. A score of
@@ -28,17 +28,28 @@ on biblical pairs lost ground in both directions on a small classical panel.
   specifically marked.
 - A parallel pair can supply two training examples by reversing the direction.
   Counts of pairs below count the underlying alignment once. Most specialists
-  used low-rank adapters (LoRA) on K2-Horizon-0.9B (1.08B stored parameters)
+  trained small sets of additional weights (low-rank adapters, or LoRA)
+  while keeping the underlying model frozen. I used K2-Horizon-0.9B (1.08B stored parameters)
   or MiniCPM5-2B (2.52B). Some runs first continued language-model pretraining
   on domain texts, then used supervised fine-tuning on translations.
+- **Decoding** turns model predictions into text. Greedy decoding takes the
+  most likely next token. Beam search keeps several partial translations in
+  play. Minimum Bayes risk decoding (MBR-16) here picks the translation with
+  the highest average agreement with the other 15 samples.
+- **Repetition** flags repeated phrases or patterns within an answer.
+  **Training overlap** looks for wording shared with a training target.
+  These screens measure different failure modes. A fluent answer can still
+  reproduce training text.
 
 ## Latin and Ancient Greek
+
+### Does adding classical Latin help both languages?
 
 One MiniCPM5 model handled all six directions among Latin, Ancient Greek and
 English. The first version had just 148 classical Latin pairs alongside biblical
 material. The second had 1,669. Both trained for two supervised epochs.
 
-### E7 versions 1 and 2 · test
+**Held-out test · E7 versions 1 and 2**
 
 Each row uses the same 200 examples for both versions.
 
@@ -56,7 +67,9 @@ English-to-Latin generation still had a serious repetition problem. The detector
 flagged 65 of 200 v1 outputs and 60 of 200 v2 outputs. Scoring only the 140
 unflagged v2 outputs would raise 29.54 to 37.86 and hide those failures.
 
-### E7 version 3 · development only
+### What survived the length limit?
+
+**Development only · E7 version 3**
 
 The revised training pool held **14,309 Latin–English pairs across 77 work
 identifiers**. A 20% word-share cap kept 7,376 of 19,771 available Livy pairs.
@@ -99,7 +112,7 @@ experiment does not isolate genre from the other effects of fine-tuning.
 
 ## Akkadian
 
-### Decoding the same checkpoint · test
+### How much can decoding change the result?
 
 K2 E6c used expanded Akkadian supervision after domain pretraining. For each
 input, minimum Bayes risk decoding (MBR-16) sampled 16 translations and selected
@@ -112,7 +125,11 @@ from the epoch 4 adapter on the 366-pair build-v2 test set.
 | English → Akkadian | 47.92 | 49.68 | +1.76 |
 | Akkadian → English | 53.83 | 56.27 | +2.44 |
 
-The gain requires generating multiple candidates. Four-beam search scored
+Both directions used temperature 0.7 and top-p 0.9. These are corpus scores
+from a single comparison on a reused panel. The method costs more at inference
+and can reward a mistake shared by many candidates.
+
+Four-beam search scored
 55.45 into English on K2 E6c and 56.10 on MiniCPM5 E8 at step 8,139.
 E8 used 58,621 parallel pairs plus 9,172 longer examples assembled from
 adjacent passages. That checkpoint was just short of a full supervised epoch.
@@ -158,6 +175,8 @@ E6d experiment was paused before full evaluation.
 
 ## Egyptian and German
 
+### Did a high score pass the training-overlap check?
+
 An early German-input pilot trained K2 and MiniCPM5 on 1,348 examples with
 transliteration and hieroglyphic targets. The later **K2 E9a** specialist
 trained for four epochs on Egyptian transliteration and German translations.
@@ -182,10 +201,13 @@ wording from memorized passages.
 
 ## Old English and Old Norse
 
+### Should every direction use the same checkpoint?
+
 An Old English specialist (OE1) preceded a shared K2 model trained on 2,152
 Old English and 7,507 Old Norse pairs. Development scores determined the epoch
 and decoder for each direction before test scoring. The shared column uses
-one common checkpoint. The stock column uses the original model.
+epoch 8 with greedy decoding. The stock column uses the original model
+with greedy decoding.
 
 | Direction | Test examples | Stock | Shared | Selected | Epoch and decoder |
 |---|---:|---:|---:|---:|---|
@@ -193,6 +215,22 @@ one common checkpoint. The stock column uses the original model.
 | English → Old English | 256 | 14.03 | 31.28 | 33.64 | 8, MBR-16 |
 | Old Norse → English | 534 | 14.16 | 34.97 | 36.76 | 6, MBR-16 |
 | English → Old Norse | 534 | 9.99 | 29.93 | 33.48 | 8, MBR-16 |
+
+**English → Old Norse isolates the decoding change.** Both runs used the
+same epoch 8 weights. For this study I averaged sentence chrF2 in both
+directions for each pair of candidates, so each candidate had an equal
+turn as the reference. Selection used only the sampled translations.
+
+| On the same 534 test passages | Greedy | MBR-16 |
+|---|---:|---:|
+| Repetition flags | 165 | 1 |
+| Outputs reaching the generation limit | 265 | 170 |
+| Empty answers | 0 | 0 |
+
+A passage can count in both of the first two rows. Reaching the limit raises
+a question about completeness even when the text does not repeat. For the
+two directions into English, both the epoch and decoder changed, so the
+table above cannot isolate the effect of either choice.
 
 The Old English test covers **one work**. The Norse test covers **two sagas
 and two Eddic poems**. Many passages from a few works give limited evidence
@@ -225,6 +263,22 @@ in FT1b also produced no clear change. For the 3B model, Akkadian-specific
 continued pretraining before fine-tuning raised the CE1 Akkadian score from
 42.66 to 44.68 (paired gain +2.02, 95% interval +0.58 to +3.50). The 8B
 multilingual pretraining experiment showed no clear overall gain.
+
+## Future work
+
+- **Longer training.** I plan to compare epochs 5–8 for Akkadian and 9–12
+  for Old English and Old Norse against the existing checkpoints. I’ll track
+  chrF2, repetition and training overlap separately for each direction.
+- **Checkpoint selection.** In the Germanic study, both directions into
+  English used earlier checkpoints than the reverse directions. I want to
+  test whether that pattern holds with decoding fixed and checkpoints
+  selected on development data.
+- **Latin and Greek.** Evaluate the expanded model on held-out passages.
+  Compare versions on shared examples and report historical Greek–Latin
+  translations separately from biblical verse matches.
+- **Memory use.** One possibility is QLoRA, which keeps the base weights
+  quantized while training adapters. I’d measure whether the memory savings
+  justify any change in MiniCPM5’s Akkadian translation quality.
 
 ## Sources and limits
 

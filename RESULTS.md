@@ -1,22 +1,20 @@
-# Reviewed aggregate results
+# Earlier experiments in retrieval and language modeling
 
-These are historical pilot measurements, not general claims. The reports and
-status register qualify their evidence. This repository excludes source text,
-benchmark queries and labels, fitted tokenizers, databases, embeddings, and
-checkpoints; the full experiments cannot be rerun from this tree alone.
+[Project overview](README.md) · [Translation studies](TRANSLATION.md) · [CPU examples](SETUP.md)
 
-The first sections below are the original November 2026 pilot measurements. The
-sections after them (from 2026-11-08) add later results from the private research
-workspace, some of which qualify the earlier ones, and end with studies that were
-still in progress on 2026-11-16 and have no conclusions yet.
+This archive covers November 2026. The final section records what was still
+open on November 16. The training and retrieval examples use generated data.
+Reproducing these measurements requires the original inputs and checkpoints.
 
-## Translation studies
+**How to read the training curves.** Later checks found that training and
+validation shared passages and that keeping weights in BF16 hurt training.
+Treat the original loss curves as historical measurements. The effect of
+progressive growth on unseen works with FP32 weights remains untested.
 
-See [Translation across ancient and historical languages](TRANSLATION.md) for
-the later multilingual and specialist experiments. The report includes per-direction
-test scores, development checkpoints, sample sizes, and failure analyses.
-The translation models and their private evaluation sets are separate from
-the retrieval and pretraining pilots below.
+- [Retrieval pilot](#retrieval-pilot) and [GPU throughput](#cuda-and-rocm-microbatch-comparison)
+- [Tokenizer and training curves](#tokenizer-and-training) and [follow-up audits](#later-findings-that-qualify-the-results-above-2026-11-08)
+- [Family-based splits](#data-release-v9-and-the-validation-overlap-repair-2026-11-08) and [the 355.6M-parameter model](#a-3556m-parameter-run-and-full-validation-scoring-2026-11-10-to-2026-11-12)
+- [Fine-tuning](#sft-pilot-translation-gains-and-loss-of-language-model-quality-2026-11-14) and [retention experiments](#sft-forgetting-repair-stages-0-and-1-2026-11-14-to-2026-11-16)
 
 ## Retrieval pilot
 
@@ -96,8 +94,12 @@ comparison has only one seed; its validation uses a small fixed sample. Fixed
 depth's Egyptian validation CE rose from 3.9277 at 20M to 7.7613 at 100M, an
 unexplained regression. Progressive growth scored lower than fixed depth across
 the six languages at the 100M equal-token and equal-FLOP endpoints in this run,
-but this does not establish a general advantage. Keep fixed-depth AdamW as the
-matched control in the next bounded pilot.
+but this does not establish a general advantage. The [follow-up audits](#later-findings-that-qualify-the-results-above-2026-11-08)
+explain the precision and validation issues affecting both curves.
+
+![Macro validation loss against tokens processed](pretrain/GATE5-LOSS-VS-TOKENS.svg)
+
+![Macro validation loss against estimated compute](pretrain/GATE5-LOSS-VS-FLOPS.svg)
 
 ## CUDA and ROCm microbatch comparison
 

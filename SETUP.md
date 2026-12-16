@@ -65,6 +65,8 @@ one forward/backward/AdamW update on CPU. It prints the parameter count and loss
 This uses the same model forward/loss implementation as the trainer, with a
 small architecture to keep the demo quick.
 
+`pretrain/train.py` trains in pure BF16, which later testing found worse than FP32 weights with BF16 autocast (see [RESULTS.md](RESULTS.md)); it is kept unchanged as the historical trainer.
+
 The full `pretrain.train` entry point streams approved corpus shards and validates
 per language; it cannot run on synthetic text without adding a data-source
 interface to that trainer. No such refactor is included. The direct model-step
@@ -73,6 +75,33 @@ the full streaming trainer, checkpoint/resume behavior, or progressive-growth
 schedule. Curriculum sampling is available only when an external JSON is
 provided explicitly with `--sampling-mode curriculum --curriculum-config PATH`;
 no curriculum schedule is included in this snapshot.
+
+## FP32-weight training with BF16 autocast
+
+`pretrain/train_v2.py` is a compact trainer that follows the precision policy
+the later private runs used: trainable parameters and AdamW state are FP32
+(checked at setup and enforced on resume, which refuses non-FP32 checkpoints),
+and the forward pass and loss run under `torch.autocast(dtype=torch.bfloat16)`
+on the training device, CPU included, with no GradScaler. Batches are sampled
+from a 1-D integer `.npy` token file as a pure function of (seed, step), so the
+same inputs reproduce the batch sequence on resume. Use the same token array,
+seed, model settings and learning-rate schedule when resuming. The trainer
+does not check these for changes. Exact agreement was tested on CPU only. It was written for this repository
+and is not the private trainer that produced the results in
+[RESULTS.md](RESULTS.md); its optimizer settings (AdamW betas 0.9/0.95, linear
+warmup, cosine decay to 10% of the peak rate, gradient clipping at 1.0) are
+reasonable defaults, not the private runs' recipe.
+
+```bash
+python examples/cpu_fp32_autocast_step.py
+python -m pretrain.train_v2 --tokens TOKENS.npy --config CONFIG.json \
+  --checkpoint out.pt --steps N --batch-size B --seq-len L --lr LR
+```
+
+`CONFIG.json` holds `pretrain.model.ModelConfig` fields. The example runs ten
+steps of a tiny model on synthetic tokens and prints the first and last loss.
+`tests/test_train_v2.py` checks the FP32 state, the BF16 autocast forward,
+bitwise determinism, and checkpoint resume on CPU.
 
 ## Continuous integration
 

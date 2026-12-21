@@ -1,6 +1,6 @@
 # Translation across ancient and historical languages
 
-**Research snapshot · 16 December 2026** · [Project overview](README.md) · [Earlier experiments](RESULTS.md)
+**Research snapshot · 20 December 2026** · [Project overview](README.md) · [Earlier experiments & Forge Mini](RESULTS.md)
 
 A translator can earn a better score simply because someone excluded its
 worst outputs. In my English-to-Latin test, removing 60 repetitive answers
@@ -11,7 +11,17 @@ I used two approaches to improve the translations themselves. One changed the
 texts the model learned from. The other kept the model fixed and changed how
 it chose among possible answers.
 
+**December 17–20 audit and corrections.** A forensic recovery on 17 December
+withdrew earlier internal Akkadian comparisons against external prior art
+(`ATF B2c`) that had loaded an empty candidate file; on the matched native
+4-beam outputs (`n = 366`), `ATF B2c` leads `K2 E6c MBR-16` by 64.94 to 56.27
+chrF2. On the same date, a blind AI review judged **0/17 Greek** and **0/4
+Akkadian** preliminary synthetic-pipeline survivors usable as written. Both
+results reinforce that character-overlap metrics do not qualify a translator
+for curriculum generation, and synthetic data production remains on hold.
+
 [Latin and Greek](#latin-and-ancient-greek) · [Akkadian](#akkadian) ·
+[Synthetic audit](#synthetic-data-screening-audit-december-17) ·
 [Egyptian](#egyptian-and-german) · [Germanic](#old-english-and-old-norse) ·
 [Earlier models](#earlier-multilingual-models) · [Sources](#sources-and-limits)
 
@@ -92,9 +102,109 @@ Greek–Latin pairs. The latter included Cicero, Boethius, Agathias and Ficino.
 | **Six-direction mean** | **27.28** | **32.99** | **32.37** |
 
 Epoch 4 had the highest mean across five recorded epochs. Each direction used
-only **30 development examples**. The direct Greek–Latin evaluation also changed
-from biblical verse matches to historical translations. A held-out v3 comparison
-is still needed to measure progress over v2.
+only **30 development examples**, which froze English-to-Latin two epochs
+before its own development peak. The direct Greek–Latin evaluation also changed
+from biblical verse matches to historical translations.
+
+**Held-out test · E7 version 3 (`P0c`, Epoch 4 adapter)**
+
+The selected Epoch 4 adapter was evaluated across all six directions (`n = 200`
+passages per direction, greedy decoding with `max_new_tokens = 256`):
+
+| Direction | chrF2 | 95% CI | Repetition flags | Hit 256-token cap |
+|---|---:|---|---:|---:|
+| Latin → English | 40.96 | 36.21–45.22 | 11 | 4 |
+| English → Latin | 33.33 | 29.71–35.98 | 25 | 24 |
+| Ancient Greek → English | 40.92 | 36.48–45.70 | 12 | 10 |
+| English → Ancient Greek | 27.43 | 23.10–33.40 | 19 | 55 |
+| Greek → Latin, historical | 23.97 | 22.85–24.89 | 22 | 21 |
+| Latin → Greek, historical | 21.35 | 15.95–22.97 | 10 | 21 |
+
+`E7 v3 P0c` **passed** the study's Apache-2.0 verbatim memorization gate: across
+1,534 checked generations, only 11 (**0.717%**) shared an eight-word span with
+any indexed training target, well below the 5% threshold (in contrast to
+[E9a](#egyptian-and-german), which remains quarantined).
+
+### Why E7 v3 underperformed: December 17 forensic retrospective
+
+Replaying the exact Stage-1 continued-pretraining sampler (`2,195` steps,
+`17,981,440` target tokens) showed that `E7 v3` was an exploratory, budget-boxed
+pilot rather than a real test of linguistically educated pretraining:
+
+- **Most educational corpora stayed unopened.** Shuffling and truncating at the
+  18M-token budget halted ingestion after 46% of prepared documents. Only
+  **220,957 words (`508,692` tokens, 2.83% of CPT)** came from language studies
+  and grammars across Latin and Greek combined. Entire reference collections—
+  *Lewis & Short* (42,884 Latin lemmas), *LSJ* (89,648 Greek lemmas), *Kaikki*
+  morphological tables, and over 94% of *Allen & Greenough*, *Lane*, *Bennett*,
+  and *Brugmann*—sat unread.
+- **Greek tokenization inflation.** Polytonic Greek required **5.20 tokens/word**
+  under the MiniCPM5 tokenizer versus **2.32 tokens/word** for Classical Latin
+  (2.24× denser), silently turning a nominal 70/30 Latin/Greek word mix into a
+  roughly 50.8%/49.2% primary token split and exhausting the token budget early.
+- **Evaluation truncation.** An omitted length override left `max_new_tokens =
+  256` on the six-direction test run, cutting off **55/200 (27.5%)**
+  English-to-Greek and **24/200 (12.0%)** English-to-Latin outputs mid-sentence.
+
+### Comparing E7 v3 P0c, Qwen 4 35B-A3B and OPUS Latin specialists
+
+**Matched `n = 25` comparison against `Qwen 4 35B-A3B IQ3` (December 17, replayed December 20).**
+Each row joins the same 25 passages by ID. The specialists are `E7 v3 P0c` for
+Latin and Greek and `K2 E6c MBR-16` for Akkadian.
+
+| Matched direction | N | Specialist chrF2 | Qwen 4 IQ3 chrF2 | Qwen truncations |
+|---|---:|---:|---:|---:|
+| English → Latin | 25 | 34.75 | 42.74 | 0 |
+| Latin → English | 25 | 42.85 | 45.46 | 0 |
+| English → Ancient Greek | 25 | 34.53 | 31.18 | 24 |
+| Ancient Greek → English | 25 | 43.24 | 48.09 | 0 |
+| Akkadian → English | 25 | 51.86 | 32.00 | 1 |
+
+On English → Latin, `Qwen 4 IQ3` led `E7 v3 P0c` by +7.99 chrF2 (paired family
+bootstrap 95% CI +4.70 to +11.84 across 14 work families), and retained +5.44
+(+3.13 to +8.36; 43.27 vs 37.83) on the 22 pairs where both systems stopped
+normally. Latin → English (+2.61, 95% CI ≈0.00 to +5.48) was inconclusive.
+Because `Qwen 4 IQ3` hit its output limit on **24 of 25** English → Greek
+examples, the Latin result does not generalize to Greek. On the 25 Akkadian
+passages, external `ATF B2c` scored 65.35. These small overlap diagnostics
+cannot separate model capability from prompt wording, tokenization, and length
+caps.
+
+**Short-utterance interpreter check (December 20).** For a human operator
+reading short conversational Latin, I compared a local `Qwen 4 35B-A3B
+UD-Q4_K_XL` server against the existing dictionary composer and gloss on 8
+controlled utterances per direction covering subject/object role reversal,
+negation, quantity, and uncertainty (temperature 0, no reasoning, 192-token
+limit):
+
+| Direction | Dictionary similarity | Qwen 4 Q4 similarity | Dictionary median | Qwen 4 Q4 median |
+|---|---:|---:|---:|---:|
+| English → Latin | 0.7735 | **0.9393** | 0.099 s | 1.182 s |
+| Latin → English | 0.6752 | **0.9818** | 0.105 s | 1.244 s |
+
+Similarity is Python's case-folded character sequence ratio against a single
+draft reference, not translation accuracy. All 16 outputs finished cleanly
+(~1.2 s median, 2.732 s maximum for Qwen). `Qwen 4 Q4` preserved both role
+reversal and negation in both directions; the dictionary gloss turned a
+negative statement into a question and obscured who saw whom on the
+reverse-role utterance. Qwen is preferred as an operator reading aid alongside
+the verbatim Latin source, but neither system is approved to generate
+curriculum material.
+
+**Staged OPUS (Marian) Latin specialists (December 18).** Four archived greedy
+development panels (`n = 120` per direction across 8 works, aligned on sources,
+references, and families with `E7`) compared a shared bidirectional OPUS model
+against direction-specific OPUS specialists:
+
+| Direction (120 dev items) | Shared OPUS | Specialist OPUS | Specialist minus shared (95% CI) |
+|---|---:|---:|---:|
+| Latin → English | 36.28 | **37.32** | +1.04 (+0.49 to +1.48) |
+| English → Latin | 31.49 | **34.97** | +3.48 (+2.24 to +4.93) |
+
+These intervals are descriptive work-resampled CIs on the same development set
+used for epoch selection, and cross-panel scores cannot rank OPUS against E7 or
+Qwen. The models are staged with deterministic pin verification and decoder
+freezing; beam-4, MBR-16, and held-out comparisons remain pending.
 
 ### A Latin experiment that lost ground
 
@@ -133,6 +243,43 @@ Four-beam search scored
 55.45 into English on K2 E6c and 56.10 on MiniCPM5 E8 at step 8,139.
 E8 used 58,621 parallel pairs plus 9,172 longer examples assembled from
 adjacent passages. That checkpoint was just short of a full supervised epoch.
+
+### December 17 correction: external ATF B2c comparison and blind review
+
+Earlier internal diagnostics comparing our Akkadian models against external
+prior art (`ATF B2c`, 737.7M parameters) accidentally loaded an input-only file
+with empty candidates. **Those earlier empty-candidate ATF comparisons are
+withdrawn.**
+
+Re-running on the native `ATF B2c` four-beam predictions matched all 366
+`build-v2` Akkadian → English passages:
+
+- **`ATF B2c` (4-beam):** **64.94 chrF2**
+- **`K2 E6c` (Epoch 4, MBR-16):** **56.27 chrF2**
+- **Difference (`ATF B2c` minus `E6c MBR-16`):** paired family bootstrap 95%
+  interval **+6.53 to +10.92 chrF2**.
+
+Qualifications apply: `ATF B2c` trained on roughly 454,000 contextual examples,
+all 126 test tablets exist in public ORACC (exact ATF train-split overlap is
+unverified), finish status is absent from the native exports, and no ATF
+English → Akkadian arm is included.
+
+On a 12-item Akkadian → English sample reviewed blindly by two isolated AI
+assistant readers (without model names, scores, or keys; no independent human
+expert gold standard; disagreements counted as unresolved):
+
+| Akkadian → English (12 items each) | Usable as written | Minor edit | Major defect | Unresolved |
+|---|---:|---:|---:|---:|
+| ATF B2c (4-beam) | 4 | 0 | 4 | 4 |
+| K2 E6c (greedy) | 4 | 0 | 8 | 0 |
+| K2 E6c (MBR-16) | 4 | 1 | 7 | 0 |
+| Qwen 4 35B-A3B IQ3 | 0 | 0 | 11 | 1 |
+| Reference | 7 | 2 | 1 | 2 |
+
+Both readers rejected all four injected comparator defects. Reference
+disagreement, possible ORACC exposure, and the 12-item sample size preclude a
+comparative expertise claim, while confirming that even scores in the 56–65
+chrF2 range include substantial translation errors.
 
 ### Comparing model sizes on a common panel
 
@@ -173,6 +320,41 @@ learning. Rewarding predictable ancient-language text could reduce repetition
 while lowering agreement with the translation reference. The long-context
 E6d experiment was paused before full evaluation.
 
+## Synthetic-data screening audit (December 17)
+
+To test whether current specialists could safely generate synthetic ancient
+training passages, I audited the frozen `SD6` supply pilot (`E7 v1` greedy for
+Greek; `K2 E6c` Epoch 4 `MBR-16` for Akkadian). Automated screening had already
+narrowed 200 synthetic items per language to 17 Greek and 4 Akkadian
+preliminary survivors (representing 15 and 3 distinct meanings).
+
+Two isolated AI assistant contexts received independently randomized forward
+packets without model, score, key, or gate status, froze all 265 forward
+grades, and then assessed 137 reverse translations independently. Exact
+agreement was 249/265 forward and 129/137 reverse (measuring AI-reviewer
+consistency, not an independent expert gold standard). Both passes rejected all
+16 swapped-target controls.
+
+| Preliminary screen disposition | Usable as written | Minor edit | Major defect | Unresolved |
+|---|---:|---:|---:|---:|
+| Greek synthetic survivors (17) | **0** | 2 | 12 | 3 |
+| Akkadian synthetic survivors (4) | **0** | 0 | 4 | 0 |
+| Greek sampled rejects (66) | 0 | 1 | 63 | 2 |
+| Akkadian sampled rejects (38) | 0 | 0 | 38 | 0 |
+| Greek attested controls (30) | 25 | 2 | 0 | 3 |
+| Akkadian attested controls (30) | 23 | 0 | 5 | 2 |
+
+Neither pass judged a single synthetic survivor usable as written (**0/17
+Greek** and **0/4 Akkadian**). Because no agreed usable synthetic translations
+appeared in the sample, the false-rejection rate among usable synthetic outputs
+is undefined. Five attested Akkadian pairs appeared to omit English clauses or
+names and were quarantined from calibration pending alignment review.
+
+**Decision.** Synthetic production remains parked, and neither `chrF2` nor
+blind byte-critic scores select a production translator. Any future synthetic
+pipeline requires an independent semantic qualification benchmark with verified
+valid and defective controls before training data admission.
+
 ## Egyptian and German
 
 ### Did a high score pass the training-overlap check?
@@ -192,12 +374,13 @@ bootstrap resamples. The two-direction mean of 55.62 masks large differences
 by period. Pooling both directions gave 63.20 on 200 Earlier Egyptian examples
 and 39.64 on 120 Late Egyptian examples.
 
-**E9a failed the study’s memorization check.** Of 1,000 predictions, 523
-contained at least eight words. Of those, 88 (16.83%) shared a sequence of
-eight consecutive words with a training target after case folding. Both
-directions exceeded the 5% limit (55/310 into German and 33/213 into Egyptian).
-This screen also catches recurring formulas. It cannot distinguish conventional
-wording from memorized passages.
+**E9a failed the study’s memorization check and remains quarantined.** Of 1,000
+predictions, 523 contained at least eight words. Of those, 88 (16.83%) shared a
+sequence of eight consecutive words with a training target after case folding.
+Both directions exceeded the 5% limit (55/310 into German and 33/213 into
+Egyptian). This screen also catches recurring formulas; it cannot distinguish
+conventional wording from memorized passages, so `E9a` weights remain withheld
+until re-evaluated with item-level auditing and regularization below 5%.
 
 ## Old English and Old Norse
 
@@ -266,19 +449,21 @@ multilingual pretraining experiment showed no clear overall gain.
 
 ## Future work
 
-- **Longer training.** I plan to compare epochs 5–8 for Akkadian and 9–12
-  for Old English and Old Norse against the existing checkpoints. I’ll track
-  chrF2, repetition and training overlap separately for each direction.
-- **Checkpoint selection.** In the Germanic study, both directions into
-  English used earlier checkpoints than the reverse directions. I want to
-  test whether that pattern holds with decoding fixed and checkpoints
-  selected on development data.
-- **Latin and Greek.** Evaluate the expanded model on held-out passages.
-  Compare versions on shared examples and report historical Greek–Latin
-  translations separately from biblical verse matches.
-- **Memory use.** One possibility is QLoRA, which keeps the base weights
-  quantized while training adapters. I’d measure whether the memory savings
-  justify any change in MiniCPM5’s Akkadian translation quality.
+- **Independent semantic qualification.** Before reopening synthetic-data
+  production or admitting a translator, build an independent valid/defective
+  control panel per language (measuring defect rejection, valid retention, and
+  natural-output material error rate rather than relying on `chrF2` alone).
+- **OPUS and source-budgeted Qwen comparisons.** Finish beam-4 and MBR-16
+  decoder freezing on the staged OPUS Latin specialists and compare OPUS,
+  source-budgeted `Qwen 4 35B-A3B Q4`, and `E7` on identical held-out inputs.
+- **Controlled education-rich Latin CPT (gated).** Only if OPUS and Qwen leave
+  a verified semantic, licensing, or deployment gap, run an equal-budget
+  comparison between primary-only Latin CPT and education-rich CPT (actually
+  opening *Lewis & Short*, *Allen & Greenough*, and aligned bitext with
+  per-direction adapters and `max_new_tokens >= 512`).
+- **Longer training and checkpoint selection.** Compare longer epochs on
+  Akkadian and Germanic models while tracking `chrF2`, repetition, and
+  training overlap independently per direction.
 
 ## Sources and limits
 

@@ -1,13 +1,16 @@
-# Earlier experiments in retrieval and language modeling
+# Experiments in retrieval, language modeling, and Stage-I mechanisms
 
 [Project overview](README.md) · [Translation studies](TRANSLATION.md) · [CPU examples](SETUP.md)
 
-This archive covers November 2026. The final section records what was still
-open on November 16. The training and retrieval examples use generated data.
-Reproducing these measurements requires the original inputs and checkpoints.
+Sections 1–9 archive the November 2026 retrieval, tokenizer, pretraining, and
+forgetting-repair experiments (through November 16). The final section adds
+the December 19–20, 2026 pre-300 CE Roman foundation inventory and `Forge Mini`
+(`165M`) Stage-I mechanistic diagnostics. The runnable examples in this
+repository use generated data; reproducing the full measurements requires the
+original private inputs and checkpoints.
 
-**How to read the training curves.** Later checks found that training and
-validation shared passages and that keeping weights in BF16 hurt training.
+**How to read the November training curves.** Later checks found that training
+and validation shared passages and that keeping weights in BF16 hurt training.
 Treat the original loss curves as historical measurements. The effect of
 progressive growth on unseen works with FP32 weights remains untested.
 
@@ -15,6 +18,7 @@ progressive growth on unseen works with FP32 weights remains untested.
 - [Tokenizer and training curves](#tokenizer-and-training) and [follow-up audits](#later-findings-that-qualify-the-results-above-2026-11-08)
 - [Family-based splits](#data-release-v9-and-the-validation-overlap-repair-2026-11-08) and [the 355.6M-parameter model](#a-3556m-parameter-run-and-full-validation-scoring-2026-11-10-to-2026-11-12)
 - [Fine-tuning](#sft-pilot-translation-gains-and-loss-of-language-model-quality-2026-11-14) and [retention experiments](#sft-forgetting-repair-stages-0-and-1-2026-11-14-to-2026-11-16)
+- [Pre-300 CE Roman foundation and Forge Mini Stage-I diagnostics (2026-12-19 to 2026-12-20)](#pre-300-ce-roman-foundation-and-forge-mini-stage-i-diagnostics-2026-12-19-to-2026-12-20)
 
 ## Retrieval pilot
 
@@ -447,3 +451,164 @@ instead of a historical one, equivalence margins against a noise floor, a
 benchmark that includes short sequences, and separate correctness and performance
 labels. No parity run has been performed, so nothing is known yet about whether
 the kernels reproduce the trainer's behavior or save time on this hardware.
+
+## Pre-300 CE Roman foundation and Forge Mini Stage-I diagnostics (2026-12-19 to 2026-12-20)
+
+Separately from the translator track, I audited what dated pre-300 CE Latin and
+Greek material is available for an ancient-only foundation model and ran
+controlled Stage-I grounding and mechanistic interpretability probes on `Forge
+Mini`, a 165.4M-parameter Looped-MoE Byte Hourglass (`100.4M` trainable weights
+plus `65.0M` static Engram lookup weights, four recurrent global loops, 8-byte
+patches). No checkpoint from these diagnostics was promoted; the frozen `B1`
+checkpoint remains the baseline.
+
+### Pre-300 CE candidate supply, V4 sample, and B1 contamination audit
+
+An initial chronological inventory through 300 CE (V1) yielded 231.88 MB of
+screened UTF-8 content (`29.06 MB` Latin, `202.82 MB` Greek) because line-length
+and short-utterance filters discarded much verse and dramatic dialogue.
+Structural passage recovery (V2) replayed canonical TEI block numbering and
+short intact inscriptions without inferring speaker alternation, raising the
+dated pre-300 CE core candidate supply to **255.37 MB** (`255,366,618` bytes):
+
+| Dated pre-300 CE core supply | V1 bytes | V2 added bytes | Combined bytes |
+|---|---:|---:|---:|
+| Latin | 29,058,847 | 4,893,841 | **33,952,688** (33.95 MB) |
+| Greek | 202,823,075 | 18,590,855 | **221,413,930** (221.41 MB) |
+| **Total** | **231,881,922** | **23,484,696** | **255,366,618** (255.37 MB) |
+
+- **Dialogue recovery check (Terence).** Across 795 canonical Terence
+  exchanges, complete exchanges with both sides fully present rose from **4 to
+  688** (direct answers with both sides fully present rose from 1 to 331 of
+  383; distinct reply lines rose from 269 to 1,574 of 1,694).
+- **V4 balanced reading sample (10 MB).** Applying narrower edition, length,
+  deduplication, and B1 dev/test exclusion screens produced a **10,000,000-byte**
+  balanced research sample (`7,000,000` Latin bytes across 20,782 units;
+  `3,000,000` Greek bytes across 5,627 units; 80.4% Latin / 19.6% Greek by
+  whitespace word count), with zero matches against B1 development/test IDs or
+  development eight-word phrases.
+- **Honest B1 historical cache audit (December 19).** Manual inspection of B1
+  outputs surfaced an abbreviated Augustinian citation, *Abu Seid*, and
+  Renaissance dialogue speaker labels. A byte-exact audit of the frozen B1
+  Latin training cache (`50,517,737` content bytes) traced **1,779,852 bytes
+  (3.52% of B1 Latin content, 1,017 documents)** to **three misrouted post-300
+  CE Gutenberg books** that fell through to a default classical-Latin tier
+  during earlier release ingestion: Augustine's *Confessions* with editorial
+  notes (`pg33849`, 705,914 bytes), *Haririus Latinus* (`pg69275`, 489,787
+  bytes), and Schottennius's 1566 *Colloquia* (`pg70713`, 584,151 bytes). B1 is
+  kept as a frozen experimental baseline, and any claim that it is verified
+  classical-only is withdrawn.
+
+### Stage-I learning: fixed-template binding vs brittleness
+
+Starting from frozen B1, a Stage-I Latin grounding curriculum trained disposable
+students for 360 updates (65% programmatic Latin exercises across six relational
+skills—location, number lookup, attribute, comparison, roles, and negation—plus
+35% V4 authentic reading replay, 172,080 supervised positions). No external
+translator generated the answer key.
+
+| Arm (peak LR / seed) | Held-out answers / 576 | Complete swap groups / 144 | Rephrased / 576 (groups) | Correct new animal name / 336 | Latin reading checks / 8 | Greek reading checks / 5 |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen B1 | 0 | 0 | 0 (0) | 0 | Reference | Reference |
+| Original rate (2012) | **469 (81.4%)** | 69 | 17 (0) | **0** | 0 | 0 |
+| Original rate (2013) | 451 (78.3%) | 53 | 22 (0) | **0** | 0 | 0 |
+| Original rate (2014) | 467 (81.1%) | 65 | 25 (0) | **0** | 0 | 0 |
+| One-third rate (2012) | 349 (60.6%) | 26 | 36 (0) | **0** | 0 | 5 |
+
+The students learned to bind unseen pairings of familiar animals on fixed
+templates (469/576 = **81.4%** in seed 2012, with 576/576 clean stops), but
+three severe limits emerged:
+
+1. **Zero transfer to rephrasing or new nouns.** Across all six runs (two
+   learning rates × three batch orders), every student completed **0/144**
+   swap-consistent groups under question rephrasing, fact reordering, or noun
+   substitution. On the **336 prompts** requiring a replacement animal name,
+   every run scored **0/336**—returning one of the six practiced names on
+   336/336 prompts in seed 2012 (2,009 of 2,016 requests across all six runs).
+2. **Reading-retention loss.** All six students missed all 8/8 Latin genre
+   retention checks (`+0.03775` to `+0.05530` bpc on Latin against a `+0.015`
+   upper-bound requirement). Lowering the learning rate protected Greek (5/5
+   checks) without saving Latin.
+3. **No reliable working-memory updating.** Follow-up two-speaker and
+   state-change controls confirmed that even in a single-word setting, the
+   earlier students returned **0/192** reserved words verbatim.
+
+### `DynamicInductionFusion(4, 6)` copying relay and the `<8`-byte Hourglass blind spot
+
+Diagnostic replay of the single-word errors revealed a sharp structural clue:
+although earlier students returned 0/192 complete reserved words, once supplied
+with the first four correct letters their top-ranked next byte was right on
+**296/296** remaining positions—exactly matching the 296 opportunities where
+`Forge Mini`'s `DynamicInductionFusion(4, 6)` module (looking back up to 512
+bytes for exact 4- and 6-byte suffix matches) could fire.
+
+A dedicated single-word copying lesson (`24` held-out noun families, `96`
+prompts per format) with inference-time induction ablation isolated this relay:
+
+- **Repeated lead-in cue (`96/96 → 0/96`):** Repeating the Latin lead-in before
+  the answer enabled an immediate 4- and 6-byte suffix match. Both the 360-step
+  joint student and a local-only student (updating only the 7.9M local
+  encoder/decoder/induction weights) scored **96/96** with induction enabled
+  and collapsed to **0/96** when `DynamicInductionFusion` was disabled.
+- **Four-letter prefix threshold (`36/88 → 88/88`):** On the 22 held-out
+  families with words of at least five letters (`88` ordinary unaided prompts
+  per prefix length), free completion jumped abruptly at four supplied letters:
+
+| Checkpoint & induction | 0 letters | 1 letter | 2 letters | 3 letters | 4 letters |
+|---|---:|---:|---:|---:|---:|
+| Joint student, induction on | **36/88** | 38/88 | 44/88 | 46/88 | **88/88** |
+| Joint student, induction off | 9/88 | 11/88 | 11/88 | 11/88 | 14/88 |
+| Local-only student, induction on | 2/88 | 4/88 | 20/88 | 33/88 | **88/88** |
+| Local-only student, induction off | 0/88 | 0/88 | 0/88 | 0/88 | 0/88 |
+
+- **Unaided retrieval vs reading tradeoff.** Without the lead-in cue, the joint
+  student reached 40/96 ordinary (29/96 rephrased) while passing only 6/13
+  reading checks. Freezing the local decoder (`37/96`, 7/13 reading), freezing
+  input + decoder (`13/96`, 6/13 reading), and sweeping 30- and 120-update
+  schedules did not achieve independent copying and 13/13 reading retention
+  simultaneously.
+- **Hourglass `<8`-byte final-patch causal blind spot.** Because the Byte
+  Hourglass shifts global patch outputs by one 8-byte patch, the local decoder
+  at the final byte of a prompt receives the *preceding* completed patch. In 4
+  of 12 template-by-name combinations where the final question word, `?`, and
+  newline remain inside an incomplete `<8`-byte patch, the global trunk cannot
+  supply that final word to the first answer byte (only the local path sees
+  it). Appending extra trailing delimiters at inference to force patch closure
+  disrupted the learned prompt format (dropping the frozen-decoder student from
+  37/96 to 0/96 with two newlines).
+
+### Causal activation-swapping proof of looped reinjection
+
+To locate where unaided first-letter retrieval lives in the 4-loop global trunk,
+I constructed 128 matched minimal pairs differing only in the written Latin
+word (yielding 118 pairs where the 360-update joint student predicted both
+original first letters correctly). Linear probes showed that even frozen B1
+already encodes the first letter strongly after the global prelude (`253/256`;
+`220/256` at normalized global output) despite emitting `0/256` lowercase first
+letters—meaning instruction primarily changes readout rather than creating the
+signal from scratch.
+
+A controlled 8-way factorial activation swap after each of the four recurrent
+loops independently swapped (1) the question patch supplying the first answer
+byte, (2) all other recurrent patches, and (3) the prelude state (`h0`) added
+back into later passes through the learned reinjection gate. Counts below are
+pairs out of 118 where **both** directions flipped to the donor word's first
+letter:
+
+| Signals swapped from donor word | After Loop 1 | After Loop 2 | After Loop 3 | After Loop 4 |
+|---|---:|---:|---:|---:|
+| None | 0 | 0 | 0 | 0 |
+| Question patch alone | **0** | 8 | 87 | 108 |
+| All recurrent patches (keeping recipient `h0`) | **0** | 33 | 109 | 118 |
+| Reinjected prelude `h0` alone | 67 | 7 | 0 | 0 |
+| Question patch + reinjected prelude `h0` | **115** | 116 | 114 | 108 |
+| All three | 118 | 118 | 118 | 118 |
+
+Swapping the question patch alone after Loop 1 flipped **0/118** pairs (leaving
+221/256 predictions on the recipient's own letter), and even swapping *all*
+recurrent patches while preserving the recipient's reinjected `h0` still
+flipped **0/118** after Loop 1. Swapping the question patch *together with* the
+reinjected `h0` flipped **115/118** pairs immediately after Loop 1. This
+causally establishes that `Forge Mini`'s looped reinjection gate actively
+recovers early prelude impressions across recurrent passes rather than acting
+as a passive residual.

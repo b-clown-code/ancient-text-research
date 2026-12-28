@@ -22,9 +22,19 @@ Python's standard-library modules are used but not copied into this repository.
 
 The translation studies used [K2-Horizon-0.9B](https://huggingface.co/IFM/K2-Horizon-0.9B)
 and [MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B) as specialist
-backbones. The evaluations used [SacreBLEU](https://github.com/mjpost/sacrebleu)
-for chrF scoring. See [sources and limits](TRANSLATION.md#sources-and-limits)
-for the historical text collections. No model or text collection is bundled.
+backbones, and compared or benchmarked external open-weight models and serving
+runtimes including OPUS-MT / Marian, Qwen, Gemma, Granite, `llama.cpp`,
+`vLLM`, and standalone `Radiance`. Modern byte-level pretraining and
+controlled post-training diagnostics reported in [RESULTS.md](RESULTS.md) used
+open-licensed distributions including [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu),
+[OpenAssistant (`oasst1` / `oasst2`)](https://huggingface.co/datasets/OpenAssistant/oasst1),
+[Databricks Dolly-15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k),
+and verified Apache-2.0 subsets of [SmolTalk](https://huggingface.co/datasets/HuggingFaceTB/smoltalk)
+(excluding non-Apache subsets such as `everyday-conversations` and
+`systemchats-30k`). The translation evaluations used
+[SacreBLEU](https://github.com/mjpost/sacrebleu) for chrF scoring. See
+[sources and limits](TRANSLATION.md#sources-and-limits) for the historical text
+collections. No model, serving runtime, or text collection is bundled.
 
 The progressive-depth experiments are conceptually related to progressive
 layer stacking described by Karanpartap Singh, Neil Band, and Ehsan Adeli,

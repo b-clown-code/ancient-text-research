@@ -1,13 +1,17 @@
-# Experiments in retrieval, language modeling, and Stage-I mechanisms
+# Experiments in retrieval, language modeling, and recurrent byte-level mechanisms
 
-[Project overview](README.md) · [Translation studies](TRANSLATION.md) · [CPU examples](SETUP.md)
+[Project overview](README.md) · [Translation & local generation](TRANSLATION.md) · [CPU examples](SETUP.md)
 
 Sections 1–9 archive the November 2026 retrieval, tokenizer, pretraining, and
-forgetting-repair experiments (through November 16). The final section adds
-the December 19–20, 2026 pre-300 CE Roman foundation inventory and `Forge Mini`
-(`165M`) Stage-I mechanistic diagnostics. The runnable examples in this
-repository use generated data; reproducing the full measurements requires the
-original private inputs and checkpoints.
+forgetting-repair experiments (through November 16). Section 10 covers the
+December 19–20, 2026 pre-300 CE Roman foundation inventory and `Forge Mini`
+(`165.4M`) Stage-I mechanistic diagnostics. Section 11 adds the December 21–28,
+2026 pure-ancient Wave 1 `<actus>` tool-use study on `Forge Mini`, cross-scale
+byte-distance copying probes, and the five-milestone `E0` loop-probe emergence
+and `E08` atomic-digit `selective_backbone` SFT progression (`v4 → v7` vs an
+equal-byte continued-pretraining control) on `Forge V12` (`775.2M`). The
+runnable examples in this repository use generated data; reproducing the full
+measurements requires the original private inputs and checkpoints.
 
 **How to read the November training curves.** Later checks found that training
 and validation shared passages and that keeping weights in BF16 hurt training.
@@ -19,6 +23,7 @@ progressive growth on unseen works with FP32 weights remains untested.
 - [Family-based splits](#data-release-v9-and-the-validation-overlap-repair-2026-11-08) and [the 355.6M-parameter model](#a-3556m-parameter-run-and-full-validation-scoring-2026-11-10-to-2026-11-12)
 - [Fine-tuning](#sft-pilot-translation-gains-and-loss-of-language-model-quality-2026-11-14) and [retention experiments](#sft-forgetting-repair-stages-0-and-1-2026-11-14-to-2026-11-16)
 - [Pre-300 CE Roman foundation and Forge Mini Stage-I diagnostics (2026-12-19 to 2026-12-20)](#pre-300-ce-roman-foundation-and-forge-mini-stage-i-diagnostics-2026-12-19-to-2026-12-20)
+- [Pure-ancient Wave 1 tool use, Forge V12 loop emergence, and E08 atomic-digit SFT (2026-12-21 to 2026-12-28)](#pure-ancient-wave-1-tool-use-forge-v12-loop-emergence-and-e08-atomic-digit-sft-2026-12-21-to-2026-12-28)
 
 ## Retrieval pilot
 
@@ -612,3 +617,257 @@ reinjected `h0` flipped **115/118** pairs immediately after Loop 1. This
 causally establishes that `Forge Mini`'s looped reinjection gate actively
 recovers early prelude impressions across recurrent passes rather than acting
 as a passive residual.
+
+## Pure-ancient Wave 1 tool use, Forge V12 loop emergence, and E08 atomic-digit SFT (2026-12-21 to 2026-12-28)
+
+Between December 21 and 28 I consolidated educational data packing, training,
+and zero-overlap evaluation into a single pipeline and ran two linked studies
+on an 8 GB RTX 4060 Ti while `Forge V12` pretraining continued uninterrupted on
+the 32 GB R9700: (1) pure-ancient Wave 1 Latin `<actus>` tool use against
+matched reading and disposable bilingual controls on `Forge Mini` (`165.4M`),
+and (2) five-milestone internal loop probing plus controlled `selective_backbone`
+post-training (`v4 → v7` vs an equal-byte continued-pretraining control) on
+`Forge V12` (`775.2M`).
+
+### Pure-ancient Wave 1 Roman tool use vs bilingual and reading controls
+
+All `Forge Mini` runs below forked from the immutable `B1` Greco-Roman base
+checkpoint (`0%` English pretraining), kept `B1` untouched, scaled the dense
+Coda learning rate by `coda_lr_scale = 0.5` to protect reading retention, and
+measured delivered exposure in loss-bearing supervised target bytes (`1 MB` =
+`1,000,000` supervised byte positions):
+
+| `Forge Mini` (`165.4M`) arm | Delivered targets | English leaks | Reading genres / 13 | Latin / Greek mean ΔBPC ↓ | Instruction dev BPB ↓ | Greedy repeats ↓ | `<actus>` parse & exact `opus` | `<actus>` exact fields | English CF both-halves |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Frozen `B1` baseline | 0 | 0 | 13 / 13 | Reference | 3.0252 *(Lat)* | 15 / 32 | 0.0% | 0.0% | — |
+| `3 MB` ordinary-reading control | 3.0 MB | 0 | 12 / 13 | −0.0353 / −0.0067 | 3.9386 *(bi)* | 1 / 24 *(Lat)* | — | — | 0.0% |
+| `1 → 9 MB` disposable bilingual control (`9 MB`) | 9.0 MB | Quarantined | 10 / 13 | −0.0012 / −0.0015 | 2.1740 *(bi)* | 7 / 24 *(sampled)* | — | — | **0.0%** |
+| Wave 1 `<actus>` `v1` (`7.5 MB`, 224-B eval cap) | 7.5 MB | **0** | 11 / 13 | **−0.0077 / −0.0011** | **0.2438** | **1 / 32** | 68.8% *(71.9% @ 5 MB)* | 34.4% | — |
+| **Wave 1 `<actus>` `v2` (`mini_wave1_actus_v2`, `6 / 9 MB`)** | **6.0 / 9.0 MB** | **0** | **12 / 13** | **−0.0077 / −0.0011** *(kept)* | **0.2931** | **1 / 32** | **93.8%** | **43.8%** *(@ 6 MB)* | — |
+
+Three controls clarify what the 165M pure-ancient model learned and where it
+hit an architectural ceiling:
+
+- **Ordinary reading explains the earlier mechanical-drill BPC gain.** An
+  earlier `1 MB` mechanical span-extraction run had improved Latin reading by
+  `−0.0368` BPC while scoring `0/48` on exact passage extraction. Running a
+  matched `3 MB` ordinary-reading control (`0.19` GPU-hours) reproduced
+  **−0.0353 Latin / −0.0067 Greek ΔBPC** (`12/13` genres) with **0%
+  comprehension**, confirming that the reading gain came from learning-rate
+  cooldown plus authentic replay rather than extraction drills.
+- **Zero English pretraining blocks late bilingual counterfactuals on `B1`.**
+  In an isolated disposable bilingual experiment (`1 → 3 → 9 MB`, `1.09`
+  GPU-hours at `9 MB`, strictly excluded from Wave 1 after dropping 100% of
+  mechanical span-copying), instruction `dev_bpb` fell monotonically from
+  `3.94 → 2.78 → 2.41 → 2.17` and 24-pair Latin follow-up choice rose from
+  `5/24` to `8/24` while keeping mean Latin and Greek BPC slightly below `B1`
+  (`−0.0012 / −0.0015`). Because `B1` had **0% English pretraining**, however,
+  `2.17` dev BPB remained far too high for compositional English generation,
+  scoring **0.0%** on English counterfactual both-halves (`6.7%` subject/object).
+- **Pure-ancient Wave 1 `<actus>` (`mini_wave1_actus_v2`) reached 93.8% tool
+  parse and selection.** Keeping Wave 1 strictly ancient-only (`0` English
+  document leaks, `65%` attested Latin/Greek dialogue + `mvi_lat` +
+  runtime-verified Latin `<actus>` trajectories across `quaere`, `lege`, `nota`,
+  `computa`, `emenda`, and `exsequere` with 1-bump error recovery, plus `35%`
+  stratified `70/30` Latin/Greek reading replay), the initial `7.5 MB` run
+  improved mean reading BPC on both Latin (`−0.0077`) and Greek (`−0.0011`) and
+  cut greedy repeats from `15/32` to `1/32`, while raw trace auditing exposed a
+  224-byte evaluation truncation clipping `</actus>` and unassisted 3-digit
+  arithmetic guesses inside `<cogitatio>`. Chaining **`lege → computa → emenda
+  → exsequere`** so the Roman model delegates arithmetic to `computa` and
+  raising the evaluation cap to 260 bytes (`mini_wave1_actus_v2`, `6 MB` / `9
+  MB`) lifted held-out **`<actus>` parse rate and exact `opus` tool match to
+  93.8%**, lifted **exact argument fields to 43.8%** at `6 MB`, retained
+  **12/13 reading genres**, and held greedy repeats at **1/32** (`dev_bpb
+  0.2931`).
+
+### Cross-scale byte-distance copying probe (20 to 180 intervening bytes)
+
+Why did exact argument field copying on `165.4M` `Forge Mini` plateau at
+`43.8%` even when `<actus>` syntax and tool choice reached `93.8%`? I ran a
+controlled **byte-distance copying probe** requiring exact span retrieval across
+**20, 45, 90, and 180 intervening bytes** (`228.5` mean actual intervening
+bytes at the `180+ B` tier) without an adjacent repeated 4-byte lead-in cue:
+
+| Model & scale | 20 B | 45 B | 90 B | 180+ B (`228.5` B mean) | Interpretation |
+|---|---:|---:|---:|---:|---|
+| `Forge Mini` (`165.4M`, `B1` / `<actus>` `v4`) | **0 / 8** | **0 / 8** | **0 / 8** | **0 / 8** | Short local-window copy bottleneck without adjacent 4-byte induction cue |
+| `Forge V12` (`775.2M`, raw `20.97 GB` zero-shot) | 5 / 8 | 4 / 8 | 1 / 8 | 0 / 8 | Emergent short-range zero-shot copy, decaying past ~45 B |
+| **`Forge V12` (`775.2M`, post-SFT `v4` / `v6`)** | **7 / 8** | **7 / 8** | **7 / 8** | **7 / 8 (87.5%)** | Distance-flat cross-patch retrieval out to `228.5` mean bytes |
+
+This contrast separated capacity limits from curriculum design: `165.4M` `Forge
+Mini` is bottlenecked on un-cued multi-patch byte copying across `20–180 B`,
+whereas `775.2M` `Forge V12` unlocks a flat **7/8 (87.5%)** out to `180+ B` as
+soon as supervised post-training teaches the readout format. I therefore shifted
+compositional and numerical curriculum de-risking to `Forge V12` in English
+first, prior to distilling verified capabilities back into `Forge Mini`.
+
+### Forge V12 five-milestone E0 emergence and internal loop probes (0.40 to 20.97 GB)
+
+`Forge V12` (`775.2M` total parameters) pairs a **270.1M-parameter recurrent
+Byte-Hourglass Sparse MoE backbone**—one dense prelude block, four shared MoE
+blocks (`d = 1024`, 16 routed + 1 shared expert, top-2 routing) cycled across
+`R = 4` recurrent passes with `IterAdaLN` and gated prelude reinjection, one
+dense Coda block, `E08` causal whitespace/newline/EOS boundary patching (`max_k
+= 8`), and `E09` 4-/6-byte `DynamicInductionFusion`—with a **502.9M-parameter
+multi-tier static Sparse Engram** updated via `RowSparseAdamW`.
+
+Scoring all five WSD-cooled pretraining milestones from `0.40 GB` to `20.97 GB`
+of FineWeb-Edu (`2.92` GPU-hours) across inference recurrence depths `R ∈ {1, 2,
+3, 4, 6, 8}` and running causal boundary-anchored **Linear Ridge + 2-Layer MLP**
+internal loop probes (`50` group-disjoint counterfactual families per suite
+across Loops 1–4 `pre_coda`, `post_coda_rmsnorm`, and `out_norm`) revealed both
+steady depth utilization and a specific representational absence:
+
+| Pretraining milestone | FineWeb-Edu 64-doc BPB (`R = 1 / 2 / 3 / 4 / 6 / 8`) | `Δ(R = 1 → 4)` | Zero-shot copy (`20 / 45 / 90 / 180 B`, `R = 4`) | 48-B 4-gram loops | Loop 4 `comparative_quantity` (Linear / MLP) |
+|---|---|---:|---|---:|---:|
+| `0.40 GB` (`step 24,414`) | `1.3111 / 1.2816 / 1.2778 / 1.2772 / 1.2777 / 1.2801` | −0.0339 | `0/8 · 0/8 · 0/8 · 0/8` | 70.0% | 56.0% / 63.0% |
+| `2.10 GB` (`step 128,000`) | `1.1503 / 1.1208 / 1.1150 / 1.1135 / 1.1143 / 1.1159` | −0.0369 | `3/8 · 3/8 · 1/8 · 0/8` | 6.2% | 57.0% / 75.0% |
+| `5.24 GB` (`step 320,000`) | `1.1173 / 1.0910 / 1.0858 / 1.0855 / 1.0866 / 1.0888` | −0.0318 | `2/8 · 2/8 · 2/8 · 2/8` | 7.5% | 60.0% / 63.0% |
+| `10.49 GB` (`step 640,000`) | `1.0990 / 1.0729 / 1.0685 / 1.0683 / 1.0702 / 1.0725` | −0.0307 | `1/8 · 1/8 · 0/8 · 1/8` | **0.0%** | 57.0% / 62.0% |
+| `20.97 GB` (`step 1,280,000`) | `1.0906 / 1.0659 / 1.0625 / 1.0618 / 1.0628 / 1.0649` | −0.0288 | `5/8 · 4/8 · 1/8 · 0/8` | **0.0%** | 58.0% / 67.0% |
+
+- **Monotonic recurrence gain and loop elimination.** Held-out FineWeb-Edu BPB
+  dropped across every exposure milestone (`1.2772 → 1.1135 → 1.0855 → 1.0683
+  → 1.0618` at trained depth `R = 4`), with recurrent passes `R = 1 → 4`
+  contributing `−0.0288` to `−0.0369` BPB at every scale and `R = 6, 8`
+  extrapolating smoothly without collapse. Open-ended 48-byte 4-gram repetition
+  loops fell from `70.0%` at `0.40 GB` to **0.0%** by `10.49 GB`.
+- **What next-byte pretraining encodes vs omits.** Across all five milestones,
+  group-disjoint probes hit **100.0% / 100.0% (Linear / MLP)** separability
+  from **Loop 1 onward** on `individual_quantity_magnitude`,
+  `semantic_role_direction` (active vs passive), `negation_polarity`, and
+  `morphological_number`, plus **70.0% / 86.0%** (`post_coda` at `20.97 GB`) on
+  `evidence_response_conflict`. In sharp contrast, pairwise
+  **`comparative_quantity`** (`sign(q_1 - q_2)`) stayed near chance across
+  52× scaling—measuring **54.0% / 67.0%** (Linear / MLP) at
+  `post_coda_rmsnorm` at `20.97 GB` (`0.0%` / `3.3%` behavioral counterfactual
+  both-halves), matching the same operand-without-comparison gap previously
+  observed on `165M` `Forge Mini` (`54.5–57.0%`). Raw next-byte pretraining up
+  to `21 GB` cleanly represents each individual number without spontaneously
+  forming a linear pairwise comparison circuit.
+
+### Controlled selective-backbone SFT (v4 to v7) vs equal-byte continued pretraining
+
+![Forge V12 post-Coda comparative_quantity linear probe accuracy and sealed MVI gates passed across Raw 20.97 GB, +40 MB FineWeb CPT, v6 (30 MB), and v7 Atomic-Digit (30 MB).](docs/loop_probes_v12.svg)
+
+To test whether pairwise comparison and multi-step relational reasoning can be
+constructed without touching `Forge V12`'s associative memory or routed experts,
+I forked the `20.97 GB` checkpoint in **`selective_backbone` mode**—training
+only **64.55M** FP32 shared-backbone parameters while keeping **710.69M** BF16
+parameters (the 502.9M Sparse Engram plus all routed MoE experts) frozen and
+checksum-verified, with **16% FineWeb-Edu replay** (`~3.3 GiB` peak VRAM on RTX
+4060 Ti). Every SFT arm was compared against both the raw `20.97 GB` base and a
+matched **`+40.00 MB` equal-byte FineWeb-only continued-pretraining (`CPT`)
+control** on two zero-overlap evaluations: (1) a **10-gate sealed Minimum
+Viable Intelligence (`MVI`)** free-generation suite (zero entity, object,
+number-band, or template overlap) and (2) an independently authored **96-item
+(`16`-pair × 6-suite) unseen-template holdout**:
+
+| Independent metric | Raw `20.97 GB` | `+40 MB` FineWeb CPT | `v4` (`50 MB`) | `v5` (`30 MB`) | `v6` (`30 MB`) | `v7` (`20 MB`) | **`v7` atomic-digit (`30 MB`)** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Unseen-template holdout (`n = 96`, 0 overlap)** | — | **1.0%** *(0/16 pairs)* | 41.7% *(8/16)* | 57.3% *(12/16)* | **60.4%** *(12/16)* | 55.2% *(9/16)* | **52.1%** *(10/16)* |
+| ↳ Role contrast / Question-before-context | — | 0.0% / 0.0% | **100.0%** / 31.2% | 93.8% / 68.8% | **100.0%** / 68.8% *(81.2% @ 40M)* | **100.0% / 93.8%** | **100.0% / 87.5%** |
+| ↳ Compare contrast / Distractor invariance | — | 0.0% / 0.0% | 31.2% / 56.2% | 62.5% / 62.5% | **75.0% / 81.2%** | 37.5% / 62.5% | 43.8% / 43.8% |
+| Sealed `MVI` — Valid UTF-8 / Clean stop *(≥99 / ≥95%)* | 100 / 20.0% | 100 / 20.4% | **100 / 100%** | **100 / 100%** | **100 / 100%** | **100 / 98.8%** | **100 / 100%** |
+| Sealed `MVI` — Fact / Role / Negation *(≥90 / ≥90 / ≥85%)* | 30 / 30 / 0% | 60 / 50 / 0% | **100 / 100 / 100%** | **100 / 100 / 100%** | **100 / 100 / 100%** | **100 / 100 / 100%** | **100 / 100 / 100%** |
+| Sealed `MVI` — Freeform *(≥70%)* / **CF both-halves *(≥75%)*** | 0 / 3.3% | 0 / 13.3% | **87.5%** / 66.7% | **95.0%** / 73.3% | **100%** / 66.7% | **90.0% / 80.0%** | **100% / 80.0%** |
+| Sealed `MVI` — **Two-step *(≥70%)* (`e2_inv` / `trans` / `2st`)** | 0% *(0/0/0)* | 2.5% *(0/10/0)* | 30.0% | 15.0% *(0/0/30)* | 52.5% *(5/100/100)* | 60.0% *(35/100/70)* | **80.0%** *(**70 / 100 / 80%**)* |
+| Sealed `MVI` — Quantity *(≥85%, pairs)* / Irrel. premise *(≥85%)* | 0% / 0% | 5.0% / 20.0% | 50% / 5% | 55% / 0% | 50% *(0/20)* / 0% | **70%** *(8/20)* / 30% | **70.0%** *(8/20)* / **40.0%** |
+| **Sealed `MVI` gates passed (of 10)** | **1 / 10** | **1 / 10** | **6 / 10** | **6 / 10** | **5 / 10** *(6/10 @ 10M)* | **7 / 10** | **8 / 10** |
+| **FineWeb-Edu 64-doc retention BPB ↓** | **1.0618** | **1.0713** | 1.0925 | 1.0961 | 1.0963 | 1.0940 | **1.0916** *(best SFT)* |
+
+*(An earlier `8 → 20 → 50 MB` pilot on the `10.49 GB` milestone showed that
+diluting programmatic `MVI` drills from `1.15%` to `0.45%` under repetitive
+conversation templates dropped negation from `100% → 50%` and counterfactual
+both-halves from `66.7% → 28.3%`; all `20.97 GB` runs above capped template
+share and kept replay at `16%`.)*
+
+Each step from `v4` to `v7` followed a specific mechanistic failure diagnosis:
+
+1. **Equal-byte `+40 MB` FineWeb CPT control (`1/10` MVI, `0.0 pp` probe gain).**
+   Training the exact same `64.55M` backbone weights on `40.00 MB` of
+   FineWeb-Edu (`2.2` GPU-hours) kept retention tight (`1.0713` BPB) but scored
+   **1/10** on sealed `MVI`, **1.0% (`0/16` contrast pairs)** on the 96-item
+   unseen-template holdout, and **54.0% / 65.0%** on post-Coda
+   `comparative_quantity` probes (**0.0 pp** linear change).
+2. **Breaking positional shortcuts (`v4`) and lifting template transfer
+   (`v5–v6`).** On `20.97 GB`, `v4` (`50 MB`, `9.54` GPU-hours) broke an earlier
+   `v3` (`30 MB`, `4/10` MVI) Loop-2 second-entity shortcut, reaching **100%
+   active and passive role binding**, **100% clean termination** across `48–384
+   B` (`0.0%` 4-gram loops), and **6/10** `MVI` gates. Adding concise worked
+   comparisons, question-before-context orderings, and abstract base-10 drills
+   in `v5–v6` (`30–40 MB`) raised the zero-overlap unseen-template holdout from
+   **41.7% → 60.4%** (`12/16` contrast pairs; `100%` role contrast, `81.2%`
+   distractor invariance, and `81.2%` question-before-context at `40 MB`) and
+   3-way transitivity (`e2_trans`) to **100%**. Yet `v6` stalled at `5/10` MVI
+   gates (`50.0%` quantity comparisons with `0/20` counterfactual pairs
+   both-correct, and `5.0%` on unseen multi-digit carry addition `e2_inv`).
+3. **Why `v6` failed on unseen numbers: operator bias + `E08` multi-digit patch
+   hashing.** Inspecting raw `v6` errors exposed two exact causes: (a) the
+   abstract base-10 drill generator had a **62.7% `<` operator imbalance**
+   across the held-out `[31..58]` and `[145..220]` bands, biasing uncertain
+   comparisons toward `<`, and (b) `Forge V12`'s **`E08` causal whitespace
+   patcher** groups contiguous multi-digit integers (`"36"`, `"160"`) into
+   single multi-byte patches with unseen `PatchEngram` hashes, hiding
+   column-wise place value from the recurrent global trunk.
+4. **`v7` (`30.00 MB`, `7.7` GPU-hours) — `E08`-aligned atomic-digit
+   scratchpads (`8/10` MVI, `14×` carry jump, `+33.0 pp` linear probe).**
+   Formatting multi-digit scratchpads as whitespace-separated 1-byte `E08`
+   atomic digit patches (for example, `"3 6 vs 3 2: 2d, 3=3 6>2, so Nora."` and
+   column addition `"3+7=10, 5+0+1=6, 1+0+0=1 -> 160."`) with bijective
+   **49.96% `<` / 50.04% `>`** operator parity passed **8/10 sealed `MVI`
+   targets** (`6/10` at `10 MB` → `7/10` at `20 MB` → **8/10** at `30 MB`).
+   Counterfactual both-halves cleared its gate at **80.0%** (target `≥75%`),
+   two-step relational reasoning cleared its gate at **80.0%** (target `≥70%`),
+   **unseen multi-digit carry addition (`e2_inv`) jumped 14× from 5.0% to
+   70.0%** (`14/20`, including `10/10` on 2-digit carries) alongside **100.0%**
+   3-way transitivity, quantity comparisons rose from `50.0%` (`0/20` pairs) to
+   **70.0%** (`8/20` pairs, with **39/40 = 97.5% digit-inequality accuracy** in
+   the generated scratchpad), irrelevant-premise invariance rose from `0.0%` to
+   **40.0%**, and FineWeb-Edu retention reached **1.0916 BPB** (lowest drift of
+   any SFT run).
+
+Re-running the identical 50-family causal internal loop probes across the
+post-`20.97 GB` checkpoints (`0.65` GPU-hours) confirmed that structured SFT—and
+not continued pretraining—physically constructed a linear comparison circuit
+across the recurrent loops and Coda:
+
+| Checkpoint (`n = 50` counterfactual families) | Loop 1 (`Ridge / MLP`) | Loop 2 `pre_coda` | Loop 3 `pre_coda` | Loop 4 `pre_coda` | **`post_coda_rmsnorm` (`Ridge / MLP`)** | `evidence_conflict` `post_coda` |
+|---|---:|---:|---:|---:|---:|---:|
+| Raw `20.97 GB` base | `50.0% / 55.0%` | `53.0% / 62.0%` | `56.0% / 60.0%` | `55.0% / 68.0%` | `54.0% / 67.0%` | `70.0% / 86.0%` |
+| `+40 MB` FineWeb CPT control | `55.0% / 68.0%` | `57.0% / 65.0%` | `53.0% / 68.0%` | `53.0% / 70.0%` | `54.0% / 65.0%` | `70.0% / 90.0%` |
+| `v6` whole-number SFT (`30 MB`) | `56.0% / 69.0%` | `60.0% / 72.0%` | `66.0% / 75.0%` | `69.0% / 77.0%` | **85.0% / 85.0%** | `70.0% / 89.0%` |
+| `v6` whole-number SFT (`40 MB`) | `54.0% / 72.0%` | `55.0% / 68.0%` | `59.0% / 71.0%` | `58.0% / 75.0%` | **85.0% / 86.0%** | `70.0% / 88.0%` |
+| **`v7` atomic-digit SFT (`30 MB`)** | **59.0% / 80.0%** | **64.0% / 76.0%** | **68.0% / 79.0%** | **71.0% / 78.0%** | **87.0% / 86.0%** | **70.0% / 91.0%** |
+
+On `v7` (`30 MB`), linear ridge separability on `comparative_quantity` rose
+**+33.0 percentage points** at `post_coda_rmsnorm` (**54.0% → 87.0%**) and
+**+16.0 points** inside the recurrent trunk at Loop 4 `pre_coda` (**55.0% →
+71.0%**, with Loop 1 MLP jumping **55.0% → 80.0%**), even though `710.69M` of
+`775.2M` parameters remained frozen.
+
+**Honest diagnosis of `v7`'s remaining two gates and next steps.** Auditing raw
+`v7` outputs showed that **39 of 40 (`97.5%`)** sealed quantity-comparison
+scratchpads wrote the exact right place-value inequality (`3d, 1=1 6>5`), yet 9
+of those 39 mapped the inequality to the wrong entity name at the final token:
+
+1. **Implicit `(> / <) × (more / fewer)` entity-slot binding** after 3-digit
+   scratchpads, plus unsplit 3-digit prompt operands prior to column addition
+   in `e2_inv` and `e2_twostep`.
+2. **Closed 64-name training lexicon priors**, which occasionally substituted a
+   practiced name sharing the same initial letter for an unseen test name
+   (`Owen → Oscar`, `Orson → Orce`).
+
+A surgical `30.00 MB` `v8` curriculum addresses both mechanisms directly with
+explicit `max=p1:` / `min=p2:` slot pointers, left-to-right operand digit
+unpacking before column math, and a uniform 520-name (`20` per initial `A–Z`)
+open-vocabulary pool (`50.13% < / 49.87% >` packed parity). Meanwhile, the
+background `Forge V12` pretraining run is approaching its `30.00 GB`
+single-distribution FineWeb-Edu milestone, where a matched `30 → 31 GB` control
+vs mixed A/B pilot will gate the final **`30 → 40 GB` Stage-2 pretraining
+continuation** across **14 human-authored open-licensed domains** (open
+textbooks, literature and drama, mathematics, permissive code, STEM papers,
+philosophy and humanities critiques, and judicial/parliamentary debate; `0%`
+synthetic or closed-model prose, 13-gram decontaminated against all evaluation
+suites).
